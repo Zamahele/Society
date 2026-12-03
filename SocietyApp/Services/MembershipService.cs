@@ -88,17 +88,25 @@ public class MembershipService : IMembershipService
         if (membership.Status != MembershipStatus.Pending)
             return false;
 
-        var pendingFee = await _db.JoiningFeePayments
-            .Where(p => p.MembershipId == membershipId && p.Status == PaymentStatus.Pending)
+        // Look for a joining fee that is either Pending (not yet confirmed) or already Confirmed
+        // The payment may be Confirmed if a clerk already verified it, and now admin needs to activate the member
+        var joinedFee = await _db.JoiningFeePayments
+            .Where(p => p.MembershipId == membershipId && 
+                   (p.Status == PaymentStatus.Pending || p.Status == PaymentStatus.Confirmed))
             .OrderByDescending(p => p.PaymentDate)
             .FirstOrDefaultAsync();
 
-        if (pendingFee == null) return false;
+        if (joinedFee == null) return false;
 
-        pendingFee.Status = PaymentStatus.Confirmed;
+        // Only update status if it's still Pending
+        if (joinedFee.Status == PaymentStatus.Pending)
+        {
+            joinedFee.Status = PaymentStatus.Confirmed;
+            joinedFee.ConfirmedDate = DateTime.UtcNow;
+        }
+        
         if (!string.IsNullOrEmpty(adminUserId))
-            pendingFee.ConfirmedByClerkId = adminUserId;
-        pendingFee.ConfirmedDate = DateTime.UtcNow;
+            joinedFee.ConfirmedByClerkId = adminUserId;
 
         membership.Status = MembershipStatus.Active;
         membership.DateActivated = DateTime.UtcNow;
