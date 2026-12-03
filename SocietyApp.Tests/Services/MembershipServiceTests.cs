@@ -130,6 +130,47 @@ public class MembershipServiceTests
     }
 
     [Fact]
+    public async Task ApproveMembershipAsync_ActivatesMemberWithConfirmedPayment()
+    {
+        // Real-world scenario: Clerk confirms payment, then Admin approves member.
+        // This was failing for SOC-0018 because code only looked for Pending status.
+        // After fix: Code should accept both Pending and Confirmed payments.
+        using var db = TestDbFactory.CreateContext();
+        var payments = new StubPaymentService();
+        var service = new MembershipService(db, payments);
+
+        var membership = await service.CreateAsync("member-confirmed-payment");
+        var clerkId = "clerk-1";
+        var adminId = "admin-1";
+        var now = DateTime.UtcNow;
+        
+        db.JoiningFeePayments.Add(new JoiningFeePayment
+        {
+            MembershipId = membership.Id,
+            PaymentReference = membership.MembershipNumber,
+            PaymentDate = now.AddDays(-2),
+            Status = PaymentStatus.Confirmed,  // Already confirmed by clerk
+            ConfirmedByClerkId = clerkId,
+            ConfirmedDate = now.AddDays(-1)
+        });
+        await db.SaveChangesAsync();
+
+        var ok = await service.ApproveMembershipAsync(membership.Id, adminId);
+
+        Assert.True(ok, "Should approve member when joining fee payment is confirmed");
+        var updated = await db.Memberships.FindAsync(membership.Id);
+        var fee = await db.JoiningFeePayments.FirstAsync(p => p.MembershipId == membership.Id);
+        
+        // Verify member is activated
+        Assert.Equal(MembershipStatus.Active, updated!.Status);
+        Assert.NotNull(updated.DateActivated);
+        
+        // Verify payment stays confirmed and admin is recorded
+        Assert.Equal(PaymentStatus.Confirmed, fee.Status);
+        Assert.Equal(adminId, fee.ConfirmedByClerkId);  // Admin ID is set during approval
+    }
+
+    [Fact]
     public async Task CheckAndSuspendIfOverdueAsync_SuspendsActiveMembership()
     {
         using var db = TestDbFactory.CreateContext();
