@@ -70,6 +70,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: publish
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    concurrency:
+      group: society-ftp-deploy
+      cancel-in-progress: false
     steps:
       - name: Download published artifact
         uses: actions/download-artifact@v4
@@ -87,6 +90,20 @@ jobs:
           mkdir -p ./publish/logs
           echo "Deployment files prepared"
 
+      - name: Take application offline
+        id: offline
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          printf '%s\n' '<!doctype html><html><head><title>Maintenance</title></head><body><h1>We will be back shortly</h1><p>System update in progress. Please try again in a few minutes.</p></body></html>' > "$RUNNER_TEMP/app_offline.htm"
+          curl --fail --silent --show-error --connect-timeout 30 --max-time 120 \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --upload-file "$RUNNER_TEMP/app_offline.htm" \
+            "ftp://$FTP_SERVER/ikhayasociety.co.za/wwwroot/app_offline.htm"
+          sleep 30
+
       - name: Deploy to FTP server
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -100,6 +117,19 @@ jobs:
             **/.git*
             **/.git*/**
             **/node_modules/**
+            **/app_offline.htm
+
+      - name: Remove application offline file
+        if: always() && steps.offline.outcome != 'skipped' && steps.offline.outcome != ''
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          curl --fail --silent --show-error --connect-timeout 30 --max-time 120 \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --quote "+DELE app_offline.htm" --list-only \
+            "ftp://$FTP_SERVER/ikhayasociety.co.za/wwwroot/" > /dev/null
 
       - name: Deployment Summary
         run: |
