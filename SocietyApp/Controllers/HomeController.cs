@@ -58,7 +58,7 @@ namespace SocietyApp.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> DownloadApplicationForm()
+        public async Task<IActionResult> DownloadApplicationForm(bool preview = false)
         {
             var settings = await _dbContext.PublicSiteSettings.AsNoTracking().FirstOrDefaultAsync()
                           ?? new PublicSiteSettings();
@@ -66,8 +66,13 @@ namespace SocietyApp.Controllers
             var document = new ApplicationFormPdfDocument(settings);
             var pdfBytes = document.GeneratePdf();
 
-            Response.Headers.ContentDisposition = "inline; filename=\"application-form.pdf\"";
-            return File(pdfBytes, "application/pdf");
+            if (preview)
+            {
+                Response.Headers.ContentDisposition = "inline; filename=\"application-form.pdf\"";
+                return File(pdfBytes, "application/pdf");
+            }
+
+            return File(pdfBytes, "application/pdf", "application-form.pdf");
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
