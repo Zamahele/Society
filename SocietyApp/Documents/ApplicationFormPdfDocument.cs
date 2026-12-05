@@ -190,22 +190,22 @@ public class ApplicationFormPdfDocument : IDocument
             });
 
             AddCell(table, "Bank Name");
-            AddCell(table, $": {GetValue(_settings.BankName)}");
+            AddCell(table, GetValue(_settings.BankName));
 
             AddCell(table, "Bank Holder");
-            AddCell(table, $": {GetValue(_settings.BankAccountName)}");
+            AddCell(table, GetValue(_settings.BankAccountName));
 
             AddCell(table, "Account number");
-            AddCell(table, $": {GetValue(_settings.BankAccountNumber)}");
+            AddCell(table, GetValue(_settings.BankAccountNumber));
 
             AddCell(table, "Branch code");
-            AddCell(table, $": {GetValue(_settings.BankBranchCode)}");
+            AddCell(table, GetValue(_settings.BankBranchCode));
 
             AddCell(table, "Account Type");
-            AddCell(table, $": {GetValue(_settings.BankAccountType)}");
+            AddCell(table, GetValue(_settings.BankAccountType));
 
             AddCell(table, "Reference");
-            AddCell(table, ": Your membership No");
+            AddCell(table, "Your membership No");
         });
     }
 
