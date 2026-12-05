@@ -1,6 +1,4 @@
-using System.Globalization;
-using System.Net;
-using System.Text;
+using DocumentStamp;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -45,39 +43,13 @@ public class ApplicationFormPdfDocument : IDocument
 
     private string BuildStampSvg()
     {
-        var name = GetValue(_settings.OrganizationName, "Organization name")
-            .ToUpperInvariant().EnumerateRunes().Take(20).ToArray();
-        var arcText = new StringBuilder();
-        var start = -(name.Length - 1) * 8.2 / 2;
-
-        for (var i = 0; i < name.Length; i++)
-        {
-            var angle = start + i * 8.2;
-            var radians = angle * Math.PI / 180;
-            var x = 65 + 51 * Math.Sin(radians);
-            var y = 65 - 51 * Math.Cos(radians);
-            var angleText = angle.ToString("0.##", CultureInfo.InvariantCulture);
-            var xText = x.ToString("0.##", CultureInfo.InvariantCulture);
-            var yText = y.ToString("0.##", CultureInfo.InvariantCulture);
-            arcText.Append($"<text x=\"{xText}\" y=\"{yText}\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"800\" fill=\"#1a1a2e\" transform=\"rotate({angleText} {xText} {yText})\">{WebUtility.HtmlEncode(name[i].ToString())}</text>");
-        }
-
-        // The society uses South African Standard Time (UTC+02:00).
-        var dateText = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(2))
-            .ToString("dd MMM yyyy", CultureInfo.InvariantCulture).ToUpperInvariant();
-
-        return $"""
-            <svg viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="65" cy="65" r="61" fill="none" stroke="#1a1a2e" stroke-width="3"/>
-                <circle cx="65" cy="65" r="48" fill="none" stroke="#1a1a2e" stroke-width="1.5"/>
-                {arcText}
-                <line x1="24" y1="48" x2="106" y2="48" stroke="#1a1a2e" stroke-width="1"/>
-                <line x1="24" y1="88" x2="106" y2="88" stroke="#1a1a2e" stroke-width="1"/>
-                <text x="65" y="66" text-anchor="middle" font-size="10" font-weight="900" fill="#1a1a2e">APPLICATION</text>
-                <text x="65" y="81" text-anchor="middle" font-size="11" font-weight="700" fill="#1a1a2e">FORM</text>
-                <text x="65" y="100" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1a1a2e" letter-spacing="0.7" textLength="58" lengthAdjust="spacingAndGlyphs">{dateText}</text>
-            </svg>
-            """;
+        // South African Standard Time is UTC+02:00.
+        var date = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(2)).DateTime);
+        return StampSvg.Render(new StampContent(
+            GetValue(_settings.OrganizationName, "Organization name"),
+            "APPLICATION",
+            "FORM",
+            date));
     }
 
     private void ComposeHeader(ColumnDescriptor column)

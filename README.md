@@ -297,6 +297,10 @@ SocietyApp/
 - Visual Studio 2022 or VS Code
 
 ### Setup
+Before restoring, authenticate to the private GitHub Packages feed using a GitHub token with
+`read:packages`. Set `NuGetPackageSourceCredentials_github` locally to
+`Username=YOUR_GITHUB_USERNAME;Password=YOUR_TOKEN`; do not commit the token.
+
 ```bash
 git clone https://github.com/Zamahele/Society.git
 cd Society/SocietyApp
