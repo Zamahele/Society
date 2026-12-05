@@ -2,7 +2,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
 using SocietyApp.Data;
+using SocietyApp.Documents;
 using SocietyApp.Models;
 using SocietyApp.Services.Interfaces;
 using SocietyApp.ViewModels;
@@ -612,6 +615,21 @@ public class AdminController : Controller
 
         TempData["Success"] = "Claim submitted on behalf of member.";
         return RedirectToAction(nameof(MemberDetails), new { id = model.MembershipId });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> PreviewApplicationForm()
+    {
+        var settings = await _dbContext.PublicSiteSettings.AsNoTracking().FirstOrDefaultAsync()
+                       ?? new PublicSiteSettings();
+        var document = new ApplicationFormPdfDocument(settings);
+        var pages = document.GenerateImages(new ImageGenerationSettings
+        {
+            ImageFormat = ImageFormat.Png,
+            RasterDpi = 144
+        });
+
+        return View(pages);
     }
 
     [HttpGet]

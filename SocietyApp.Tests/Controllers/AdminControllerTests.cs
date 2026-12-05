@@ -112,6 +112,19 @@ public class AdminControllerTests
     // ── Tests ──────────────────────────────────────────────────────────
 
     [Fact]
+    public async Task PreviewApplicationForm_ReturnsImagesForAllPages()
+    {
+        QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+        var controller = BuildController();
+
+        var result = Assert.IsType<ViewResult>(await controller.PreviewApplicationForm());
+        var pages = Assert.IsAssignableFrom<IEnumerable<byte[]>>(result.Model).ToArray();
+
+        Assert.NotEmpty(pages);
+        Assert.All(pages, page => Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, page.Take(8)));
+    }
+
+    [Fact]
     public async Task Dashboard_ReturnsView_WithCorrectCounts()
     {
         var membershipSvc = new StubMembershipService

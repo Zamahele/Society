@@ -1,0 +1,23 @@
+@model IEnumerable<byte[]>
+@{ ViewData["Title"] = "Application form"; }
+
+<div class="page-shell">
+    <div class="page-header">
+        <div>
+            <p class="dashboard-eyebrow">Site administration</p>
+            <h1>Application form</h1>
+        </div>
+        <div class="page-header-actions">
+            <a asp-action="PublicContent" class="btn btn-outline-secondary">Back</a>
+            <a asp-controller="Home" asp-action="DownloadApplicationForm" download="application-form.pdf" class="btn btn-primary"><i class="bi bi-download" aria-hidden="true"></i> Download</a>
+        </div>
+    </div>
+    <div class="page-panel p-3">
+        @{ var pageNumber = 0; }
+        @foreach (var page in Model)
+        {
+            pageNumber++;
+            <img src="data:image/png;base64,@Convert.ToBase64String(page)" alt="Application form page @pageNumber" class="img-fluid d-block mx-auto mb-3" />
+        }
+    </div>
+</div>
