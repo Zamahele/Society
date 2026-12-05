@@ -62,6 +62,10 @@ public class ApplicationFormPdfDocument : IDocument
             arcText.Append($"<text x=\"{xText}\" y=\"{yText}\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"800\" fill=\"#1a1a2e\" transform=\"rotate({angleText} {xText} {yText})\">{WebUtility.HtmlEncode(name[i].ToString())}</text>");
         }
 
+        // The society uses South African Standard Time (UTC+02:00).
+        var dateText = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(2))
+            .ToString("dd MMM yyyy", CultureInfo.InvariantCulture).ToUpperInvariant();
+
         return $"""
             <svg viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="65" cy="65" r="61" fill="none" stroke="#1a1a2e" stroke-width="3"/>
@@ -71,6 +75,7 @@ public class ApplicationFormPdfDocument : IDocument
                 <line x1="24" y1="88" x2="106" y2="88" stroke="#1a1a2e" stroke-width="1"/>
                 <text x="65" y="66" text-anchor="middle" font-size="10" font-weight="900" fill="#1a1a2e">APPLICATION</text>
                 <text x="65" y="81" text-anchor="middle" font-size="11" font-weight="700" fill="#1a1a2e">FORM</text>
+                <text x="65" y="100" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1a1a2e" letter-spacing="0.7" textLength="58" lengthAdjust="spacingAndGlyphs">{dateText}</text>
             </svg>
             """;
     }
