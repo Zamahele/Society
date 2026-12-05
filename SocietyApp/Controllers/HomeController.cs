@@ -66,7 +66,8 @@ namespace SocietyApp.Controllers
             var document = new ApplicationFormPdfDocument(settings);
             var pdfBytes = document.GeneratePdf();
 
-            return File(pdfBytes, "application/pdf", "application-form.pdf");
+            Response.Headers.ContentDisposition = "inline; filename=\"application-form.pdf\"";
+            return File(pdfBytes, "application/pdf");
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
